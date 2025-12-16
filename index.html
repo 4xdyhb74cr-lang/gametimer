@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>游戏体力恢复计算器</title>
+    <style>
+        :root {
+            --primary-color: #6c5ce7; /* 调整为主紫色调 */
+            --accent-color: #00b894;
+            --danger-color: #ff7675;
+            --bg-color: #dfe6e9;
+            --card-bg: #ffffff;
+            --text-color: #2d3436;
+            --text-secondary: #636e72;
+            --border-radius: 12px;
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: var(--text-color);
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            font-size: 1.2rem;
+            border-left: 4px solid var(--primary-color);
+            padding-left: 10px;
+            text-align: left;
+            margin-top: 30px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #b2bec3;
+            border-radius: 8px;
+            font-size: 1rem;
+            box-sizing: border-box;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            border-width: 2px;
+            padding: 9px; /* Compensate for border width */
+        }
+
+        .flex-row {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .flex-row > * {
+            flex: 1;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: opacity 0.3s, transform 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+            font-size: 0.9rem;
+            padding: 8px 15px;
+        }
+
+        .btn-danger-outline {
+            background-color: transparent;
+            color: var(--danger-color);
+            border: 1px solid var(--danger-color);
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .btn-danger-outline:hover {
+            background-color: rgba(255, 118, 117, 0.1);
+        }
+
+        /* Module 2: Game List Styles */
+        .game-tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .game-tag {
+            background: #f1f2f6;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid #dfe6e9;
+        }
+
+        .game-tag span.delete {
+            cursor: pointer;
+            color: var(--danger-color);
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        /* Module 1: Record Card Styles */
+        .record-card {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 5px solid var(--accent-color);
+            position: relative;
+        }
+
+        .record-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .record-title {
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: var(--text-color);
+        }
+
+        /* 动态体力徽章样式 */
+        .stamina-badge {
+            font-size: 0.9rem;
+            background: #e17055; /* 只有未满时显示橙色，JS控制 */
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        
+        .stamina-badge.full {
+            background: var(--accent-color);
+        }
+
+        .record-info {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+            background: #f8f9fa;
+            padding: 8px;
+            border-radius: 6px;
+        }
+
+        .timer-display {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin: 15px 0 5px 0;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 1px;
+        }
+
+        .progress-bar-container {
+            height: 10px;
+            background: #dfe6e9;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #55efc4, #00b894);
+            width: 0%;
+            transition: width 1s linear;
+        }
+
+        .btn-delete-record {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            color: #b2bec3;
+            padding: 5px;
+            font-size: 1.2rem;
+            line-height: 1;
+        }
+        .btn-delete-record:hover {
+            color: var(--danger-color);
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #b2bec3;
+            padding: 30px;
+            border: 2px dashed #b2bec3;
+            border-radius: var(--border-radius);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>⚡ 游戏体力助手</h1>
+
+    <!-- 模块2：游戏设置 (Database) -->
+    <div class="card">
+        <h2>🛠️ 游戏库设置</h2>
+        <div class="flex-row">
+            <div class="form-group" style="flex: 2;">
+                <label>游戏名称</label>
+                <input type="text" id="newGameName" placeholder="例如：明日方舟">
+            </div>
+            <div class="form-group" style="flex: 1;">
+                <label title="恢复1点体力需要几分钟">恢复速度 (分/点)</label>
+                <input type="number" id="newGameRate" placeholder="例如：6" min="1">
+            </div>
+        </div>
+        <button class="btn-primary" onclick="addGameConfig()">+ 添加游戏</button>
+        
+        <div class="game-tag-list" id="gameConfigList"></div>
+    </div>
+
+    <!-- 模块1：添加新记录 (Input) -->
+    <div class="card">
+        <h2>⏱️ 新增倒计时</h2>
+        <div class="form-group">
+            <label>选择游戏</label>
+            <select id="gameSelect">
+                <!-- 动态填充 -->
+            </select>
+        </div>
+        <div class="flex-row">
+            <div class="form-group">
+                <label>当前体力值</label>
+                <input type="number" id="currentStamina" min="0" placeholder="0">
+            </div>
+            <div class="form-group">
+                <label>体力上限</label>
+                <input type="number" id="maxStamina" min="1" placeholder="100">
+            </div>
+        </div>
+        <button class="btn-primary" onclick="addRecord()">开始计算</button>
+        <button class="btn-danger-outline" onclick="clearAllRecords()">⚠️ 清除所有记录</button>
+    </div>
+
+    <!-- 结果展示区域 -->
+    <h2 style="padding-left: 10px;">📊 进行中的计时</h2>
+    <div id="recordsContainer">
+        <!-- 记录卡片 -->
+    </div>
+</div>
+
+<script>
+    // --- 常量 ---
+    const STORAGE_KEY_CONFIG = 'stamina_tracker_config_v2';
+    const STORAGE_KEY_RECORDS = 'stamina_tracker_records_v2';
+
+    // --- 状态数据 ---
+    let gameConfigs = [];
+    let activeRecords = [];
+
+    // --- 初始化 ---
+    window.onload = function() {
+        loadData();
+        renderGameConfigs();
+        updateSelectDropdown();
+        renderRecords();
+        // 启动高频定时器，保证倒计时平滑
+        setInterval(refreshTimers, 1000);
+    };
+
+    // --- 数据持久化 ---
+    function loadData() {
+        const storedConfig = localStorage.getItem(STORAGE_KEY_CONFIG);
+        const storedRecords = localStorage.getItem(STORAGE_KEY_RECORDS);
+
+        if (storedConfig) {
+            gameConfigs = JSON.parse(storedConfig);
+        } else {
+            // 默认数据：使用非米哈游游戏示例
+            gameConfigs = [
+                { id: 1, name: '明日方舟 (Arknights)', rate: 6 },
+                { id: 2, name: 'Fate/Grand Order', rate: 5 },
+                { id: 3, name: '碧蓝航线 (石油)', rate: 10 }, // 示例：长CD类型
+                { id: 4, name: '通用日系手游', rate: 5 }
+            ];
+            saveConfig();
+        }
+
+        if (storedRecords) {
+            activeRecords = JSON.parse(storedRecords);
+        }
+    }
+
+    function saveConfig() {
+        localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(gameConfigs));
+    }
+
+    function saveRecords() {
+        localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(activeRecords));
+    }
+
+    // --- 游戏库管理 ---
+    function addGameConfig() {
+        const nameInput = document.getElementById('newGameName');
+        const rateInput = document.getElementById('newGameRate');
+        const name = nameInput.value.trim();
+        const rate = parseInt(rateInput.value);
+
+        if (!name || isNaN(rate) || rate <= 0) {
+            alert("请填写有效的名称和大于0的分钟数");
+            return;
+        }
+
+        if (gameConfigs.some(g => g.name === name)) {
+            alert("库中已存在同名游戏");
+            return;
+        }
+
+        gameConfigs.push({ id: Date.now(), name, rate });
+
+        saveConfig();
+        renderGameConfigs();
+        updateSelectDropdown();
+        
+        nameInput.value = '';
+        rateInput.value = '';
+    }
+
+    function deleteGameConfig(id) {
+        if(confirm('要从库中删除这个游戏吗？')) {
+            gameConfigs = gameConfigs.filter(g => g.id !== id);
+            saveConfig();
+            renderGameConfigs();
+            updateSelectDropdown();
+        }
+    }
+
+    function renderGameConfigs() {
+        const container = document.getElementById('gameConfigList');
+        container.innerHTML = '';
+        gameConfigs.forEach(game => {
+            const tag = document.createElement('div');
+            tag.className = 'game-tag';
+            tag.innerHTML = `
+                ${game.name} (${game.rate}min)
+                <span class="delete" onclick="deleteGameConfig(${game.id})">×</span>
+            `;
+            container.appendChild(tag);
+        });
+    }
+
+    function updateSelectDropdown() {
+        const select = document.getElementById('gameSelect');
+        const currentVal = select.value; // 尝试保持当前选择
+        select.innerHTML = '<option value="" disabled selected>-- 请选择游戏 --</option>';
+        gameConfigs.forEach(game => {
+            const option = document.createElement('option');
+            option.value = game.id;
+            option.textContent = game.name;
+            select.appendChild(option);
+        });
+        // 只有当之前选中的值依然存在时才恢复选择
+        if(currentVal && gameConfigs.some(g => g.id == currentVal)){
+             select.value = currentVal;
+        }
+    }
+
+    // --- 计时与记录管理 ---
+    function addRecord() {
+        const select = document.getElementById('gameSelect');
+        const currentInput = document.getElementById('currentStamina');
+        const maxInput = document.getElementById('maxStamina');
+
+        const gameId = parseInt(select.value);
+        const current = parseInt(currentInput.value);
+        const max = parseInt(maxInput.value);
+
+        if (!gameId) { alert("请先选择一个游戏"); return; }
+        if (isNaN(current) || isNaN(max)) { alert("请输入体力数值"); return; }
+        if (current >= max) { alert("体力已满！"); return; }
+
+        const selectedGame = gameConfigs.find(g => g.id === gameId);
+        
+        // 记录创建时间、初始体力和目标时间
+        const now = Date.now();
+        const missingPoints = max - current;
+        // 总共需要多少分钟
+        const minutesNeeded = missingPoints * selectedGame.rate;
+        const targetTime = now + (minutesNeeded * 60 * 1000);
+
+        const newRecord = {
+            id: Date.now(),
+            gameName: selectedGame.name,
+            initialCurrent: current, // 记录初始值
+            rate: selectedGame.rate, // 记录当时的速率
+            max: max,
+            createTime: now,
+            targetTime: targetTime
+        };
+
+        activeRecords.push(newRecord);
+        saveRecords();
+        renderRecords();
+    }
+
+    function deleteRecord(id) {
+        activeRecords = activeRecords.filter(r => r.id !== id);
+        saveRecords();
+        renderRecords();
+    }
+
+    function clearAllRecords() {
+        if(activeRecords.length === 0) return;
+        if(confirm("确定清空列表？")) {
+            activeRecords = [];
+            saveRecords();
+            renderRecords();
+        }
+    }
+
+    function renderRecords() {
+        const container = document.getElementById('recordsContainer');
+        container.innerHTML = '';
+
+        if (activeRecords.length === 0) {
+            container.innerHTML = '<div class="empty-state">暂无进行中的计时任务</div>';
+            return;
+        }
+
+        activeRecords.forEach(record => {
+            const targetDate = new Date(record.targetTime);
+            
+            // 美化日期显示
+            const today = new Date();
+            const tomorrow = new Date(today);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            
+            let dayStr = "";
+            if (targetDate.toDateString() === today.toDateString()) {
+                dayStr = "今天";
+            } else if (targetDate.toDateString() === tomorrow.toDateString()) {
+                dayStr = "明天";
+            } else {
+                dayStr = targetDate.toLocaleDateString();
+            }
+
+            const timeStr = targetDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+            const card = document.createElement('div');
+            card.className = 'record-card';
+            card.id = `record-${record.id}`;
+            
+            // 注意：下面的体力数值 span 用了 id="stamina-live-..."，JS会每秒更新它
+            card.innerHTML = `
+                <button class="btn-delete-record" onclick="deleteRecord(${record.id})">×</button>
+                <div class="record-header">
+                    <span class="record-title">${record.gameName}</span>
+                    <span class="stamina-badge" id="stamina-live-${record.id}">计算中...</span>
+                </div>
+                <div class="record-info">
+                     🕒 记录时：${new Date(record.createTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} (初始 ${record.initialCurrent})<br>
+                     🏁 预计于：${dayStr} ${timeStr} 回满
+                </div>
+                
+                <div class="timer-display" id="timer-${record.id}">--:--:--</div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="bar-${record.id}" style="width: 0%"></div>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+        
+        refreshTimers(); // 立即刷新数据
+    }
+
+    // --- 核心动态逻辑 ---
+    function refreshTimers() {
+        const now = Date.now();
+        
+        activeRecords.forEach(record => {
+            const timerEl = document.getElementById(`timer-${record.id}`);
+            const barEl = document.getElementById(`bar-${record.id}`);
+            const staminaTextEl = document.getElementById(`stamina-live-${record.id}`);
+            
+            if (!timerEl) return;
+
+            // 1. 计算倒计时和进度条
+            const totalDuration = record.targetTime - record.createTime;
+            const timeLeft = record.targetTime - now;
+            const isFinished = timeLeft <= 0;
+
+            // 进度条百分比
+            let percentage = isFinished ? 100 : 100 - (timeLeft / totalDuration * 100);
+            percentage = Math.max(0, Math.min(100, percentage));
+            barEl.style.width = `${percentage}%`;
+
+            // 2. 动态计算当前体力 (核心要求)
+            // 经过的毫秒数 -> 经过的分钟数 -> 恢复的点数
+            const elapsedMs = now - record.createTime;
+             // 每个点数需要的毫秒数
+            const msPerPoint = record.rate * 60 * 1000;
+            // 自动恢复了多少点 (向下取整)
+            const recoveredPoints = Math.floor(elapsedMs / msPerPoint);
+            // 计算当前实时体力 (不能超过Max)
+            let liveCurrent = record.initialCurrent + recoveredPoints;
+            if (liveCurrent > record.max) liveCurrent = record.max;
+
+            // 更新体力Badge显示
+            if (staminaTextEl) {
+                staminaTextEl.textContent = `${liveCurrent} / ${record.max}`;
+                if (liveCurrent >= record.max) {
+                    staminaTextEl.classList.add('full');
+                    staminaTextEl.style.backgroundColor = "var(--accent-color)";
+                } else {
+                    staminaTextEl.classList.remove('full');
+                    staminaTextEl.style.backgroundColor = "#e17055";
+                }
+            }
+
+            // 3. 更新倒计时文字
+            if (isFinished) {
+                timerEl.innerHTML = "✨ 体力已回满";
+                timerEl.style.color = "var(--accent-color)";
+            } else {
+                const hours = Math.floor(timeLeft / (1000 * 60 * 60));
+                const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+                
+                timerEl.style.color = "var(--primary-color)";
+                timerEl.textContent = 
+                    `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }
+        });
+    }
+
+</script>
+
+</body>
+</html>
